@@ -14,8 +14,13 @@ import org.springframework.security.web.SecurityFilterChain;
  * was removed, so security is now expressed as a {@link SecurityFilterChain} bean using the
  * lambda DSL. Behavior is preserved from the previous configuration: {@code /} and
  * {@code /h2-console/**} are permitted, CSRF is disabled, and frame options are disabled so the
- * H2 console renders in its frame. No {@code anyRequest} rule is declared (matching the original
- * adapter), so all other paths — including the springdoc/swagger endpoints — remain accessible.
+ * H2 console renders in its frame.
+ *
+ * The original {@code WebSecurityConfigurerAdapter} declared no {@code anyRequest} rule, and in
+ * Spring Security 5 unmatched requests were implicitly permitted, so every path (REST endpoints,
+ * actuator, and the springdoc/swagger UI) was accessible without authentication. Spring Security 6
+ * instead denies unmatched requests, so {@code anyRequest().permitAll()} is declared explicitly to
+ * preserve that behavior exactly.
  *
  * @author sbathina
  *
@@ -28,7 +33,8 @@ public class SecurityConfig {
         httpSecurity
                 .authorizeHttpRequests(authorize -> authorize
                         .requestMatchers("/").permitAll()
-                        .requestMatchers("/h2-console/**").permitAll())
+                        .requestMatchers("/h2-console/**").permitAll()
+                        .anyRequest().permitAll())
                 .csrf(csrf -> csrf.disable())
                 .headers(headers -> headers.frameOptions(frameOptions -> frameOptions.disable()));
 

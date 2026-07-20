@@ -16,7 +16,8 @@ intentionally-broken window between Phases 2 and 5, as noted below).
 | Spring Framework     | 5.3.x              | 6.x                  |
 | Spring Security      | 5.7.x              | 6.x                  |
 | Hibernate ORM        | 5.6.15.Final       | 6.x (Jakarta Persistence) |
-| springdoc-openapi    | springdoc-openapi-ui 1.6.15 | _(recorded in Phase 5)_ |
+| springdoc-openapi    | springdoc-openapi-ui 1.6.15 | springdoc-openapi-starter-webmvc-ui 2.8.17 |
+| JAXB runtime         | org.glassfish.jaxb:jaxb-runtime 2.3.8 (javax) | removed (no XML binding in app) |
 
 ## Phase 0 — Baseline and safety net
 
@@ -91,3 +92,28 @@ intentionally-broken window between Phases 2 and 5, as noted below).
 - `mvn -B clean compile` succeeds; full `verify` still needs the Phase 5
   dependency fixes (springdoc 1.x and the javax JAXB runtime are incompatible
   with Spring Boot 3).
+
+### Note on the `anyRequest().permitAll()` addition (added during Phase 5)
+
+Spring Security 5 implicitly **permitted** requests that matched no rule, so the
+original adapter (which declared only the two `permitAll` matchers) effectively
+left every path open. Spring Security 6 instead **denies** unmatched requests —
+this surfaced in Phase 5 as `403` on the controller smoke tests. To preserve the
+original behavior exactly, `authorizeHttpRequests` now declares an explicit
+`.anyRequest().permitAll()`, keeping the REST endpoints, actuator, and
+springdoc/swagger UI open exactly as before.
+
+## Phase 5 — Dependency fixes in pom.xml
+
+- Replaced `org.springdoc:springdoc-openapi-ui:1.6.15` with
+  **`org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17`** — the latest
+  springdoc 2.x (published 2026-04-11), which is the line required for Spring
+  Boot 3.x (per `docs/swagger-migration-guide.md`).
+- Removed the manually pinned `org.glassfish.jaxb:jaxb-runtime:2.3.8`
+  (javax-namespace, conflicts with Jakarta). A search of `src/` found **no** JAXB
+  / XML-binding usage (no `@Xml*`, `javax.xml.bind`, `jakarta.xml.bind`, or
+  marshalling), so no replacement runtime is needed — the app relies on Spring
+  Boot 3's managed dependencies. The application starts and all tests pass
+  without it.
+- `mvn -B clean verify` is **green** on Temurin 21.0.11 with Spring Boot 3.5.16;
+  all **10** tests pass.
