@@ -58,3 +58,16 @@ intentionally-broken window between Phases 2 and 5, as noted below).
 - As expected, compilation breaks (`package javax.persistence does not exist`,
   `WebSecurityConfigurerAdapter` removed, etc.). The build is intentionally red
   from here until Phase 5; Phases 3–5 fix the breakages.
+
+## Phase 3 — javax → jakarta namespace migration
+
+- Replaced every `import javax.persistence.*` with the `jakarta.persistence.*`
+  equivalent across all **7** JPA entities under `model/`: `Account`,
+  `Customer`, `BankInfo`, `Transaction`, `Address`, `Contact`,
+  `CustomerAccountXRef` (47 import statements total).
+- Searched the whole `src/` tree for any other `javax.*` usage (validation,
+  annotation, transaction, servlet) — none were present, so no further namespace
+  changes were needed.
+- After this phase the only remaining compilation error is `SecurityConfig`
+  (`WebSecurityConfigurerAdapter` removed in Spring Security 6), fixed in
+  Phase 4.
