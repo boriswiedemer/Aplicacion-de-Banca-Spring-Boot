@@ -34,3 +34,17 @@ intentionally-broken window between Phases 2 and 5, as noted below).
     rewrite.
 - Test count after Phase 0: **10** (1 original context-load + 7 controller + 2
   security), all green.
+
+## Phase 1 — JDK toolchain bump to Java 21 (still Spring Boot 2.7.18)
+
+- `pom.xml`: `java.version` and `maven.compiler.release` `11` → `21`;
+  `maven-compiler-plugin` `<release>11</release>` → `<release>21</release>`;
+  `maven-enforcer-plugin` `requireJavaVersion` `[11,)` → `[21,)`.
+- `.github/workflows/ci.yml`: `setup-java` bumped from JDK 11 to **JDK 21**
+  (Temurin).
+- `mvn -B clean verify` is green on **Temurin 21.0.11 LTS** with Spring Boot
+  2.7.18; all 10 tests pass. This isolates JDK-only concerns from the framework
+  bump.
+- No Java 21 compilation/runtime issues surfaced. The only compiler warnings are
+  the pre-existing `WebSecurityConfigurerAdapter` deprecation (addressed in
+  Phase 4) and harmless "No processor claimed any of these annotations" notes.
