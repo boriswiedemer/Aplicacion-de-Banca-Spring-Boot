@@ -15,7 +15,7 @@ intentionally-broken window between Phases 2 and 5, as noted below).
 | Spring Boot          | 2.7.18             | 3.5.16 (latest 3.x GA, released 2026-06-25) |
 | Spring Framework     | 5.3.x              | 6.x                  |
 | Spring Security      | 5.7.x              | 6.x                  |
-| Hibernate ORM        | 5.6.15.Final       | 6.x (Jakarta Persistence) |
+| Hibernate ORM        | 5.6.15.Final       | 6.6.53.Final (Jakarta Persistence) |
 | springdoc-openapi    | springdoc-openapi-ui 1.6.15 | springdoc-openapi-starter-webmvc-ui 2.8.17 |
 | JAXB runtime         | org.glassfish.jaxb:jaxb-runtime 2.3.8 (javax) | removed (no XML binding in app) |
 
@@ -117,3 +117,59 @@ springdoc/swagger UI open exactly as before.
   without it.
 - `mvn -B clean verify` is **green** on Temurin 21.0.11 with Spring Boot 3.5.16;
   all **10** tests pass.
+
+## Phase 6 — Runtime verification and cleanup
+
+Started the app with `mvn spring-boot:run` on Temurin 21.0.11 and verified:
+
+- Application starts with **no ERROR logs** (only the expected
+  `spring.jpa.open-in-view` and SpringDoc "enabled by default" WARNings).
+- **Spring Boot 3.5.16**, **Hibernate ORM 6.6.53.Final**, Tomcat on **port
+  8989** with context path **`/bank-api`**.
+
+| Endpoint | Result |
+|----------|--------|
+| `GET /bank-api/actuator/health` | `200` `{"status":"UP"}` |
+| `GET /bank-api/customers/all` | `200` `[]` (then populated after writes) |
+| `POST /bank-api/customers/add` (sample JSON) | `201` |
+| `POST /bank-api/accounts/add/1000` (sample JSON) | `201` |
+| `GET /bank-api/accounts/5000` | `200` (account persisted via Hibernate 6) |
+| `GET /bank-api/v3/api-docs` | `200` |
+| `GET /bank-api/swagger-ui.html` | `302` → `/bank-api/swagger-ui/index.html` |
+| `GET /bank-api/swagger-ui/index.html` | `200` |
+| `GET /bank-api/h2-console/` | `200` |
+| `GET /bank-api/` | `404` (no handler; permitted — same as baseline) |
+
+- **Swagger/OpenAPI annotations required no changes.** The controllers already
+  use springdoc's `io.swagger.v3.oas.*` annotations, so only the dependency
+  version changed. Confirmed the build and Swagger UI work with the controllers
+  untouched.
+- **Swagger UI path:** springdoc 2.x serves the UI at
+  `/bank-api/swagger-ui/index.html`; the classic `/bank-api/swagger-ui.html`
+  still works and redirects there. README updated accordingly.
+
+## Phase 7 — Documentation
+
+- `README.md`: title and prerequisites updated to **Java 21 (LTS)** and **Spring
+  Boot 3**; dependency list updated to `springdoc-openapi-starter-webmvc-ui`; the
+  Swagger URL now points at `/bank-api/swagger-ui/index.html` (with a note that
+  `/bank-api/swagger-ui.html` still redirects there); the Migration Notes section
+  now references this document.
+- `README_NEW.md`: prerequisites and troubleshooting updated from Java 11 to
+  **Java 21**; Swagger URLs updated to the springdoc 2.x path.
+- This file (`MIGRATION_NOTES_SPRINGBOOT3.md`) documents the resolved versions,
+  the `javax`→`jakarta` migration, the `SecurityConfig` rewrite, and the
+  springdoc/JAXB dependency changes, mirroring the structure of the original
+  `MIGRATION_NOTES.md`.
+- `docs/deprecated-api-audit.md` was scoped to the Java 8→11 migration and is now
+  **superseded** for the Spring Boot 3.x / Java 21 upgrade; it is retained for
+  historical reference only.
+
+## Reproducing this upgrade
+
+1. Build/verify on **Temurin 21.0.11 (Java 21 LTS)**: `./mvnw -B clean verify`.
+2. Key coordinates: `spring-boot-starter-parent` **3.5.16**,
+   `springdoc-openapi-starter-webmvc-ui` **2.8.17**, Hibernate ORM
+   **6.6.53.Final** (managed by the Spring Boot BOM).
+3. Run: `./mvnw -B spring-boot:run` → Tomcat on **8989**, context path
+   **`/bank-api`**.

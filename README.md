@@ -1,4 +1,4 @@
-# Banking Application using Java 11, Spring Boot, Spring Security and H2 DB
+# Banking Application using Java 21, Spring Boot 3, Spring Security and H2 DB
 
 RESTful API to simulate simple banking operations. 
 
@@ -38,7 +38,7 @@ https://projectlombok.org/setup/eclipse
 
 ### Prerequisites
 
-* Java 11 (LTS) - OpenJDK 11 or later
+* Java 21 (LTS) - OpenJDK 21 or later
 * Spring Tool Suite 4 or similar IDE
 * [Maven](https://maven.apache.org/) - Dependency Management
 
@@ -52,7 +52,7 @@ spring-boot-starter-web
 spring-boot-devtools
 h2 - Inmemory database
 lombok - to reduce boilerplate code
-springdoc-openapi-ui - API documentation (OpenAPI 3.0)
+springdoc-openapi-starter-webmvc-ui - API documentation (OpenAPI 3.0)
 spring-boot-starter-test
 spring-security-test
 
@@ -63,9 +63,11 @@ spring-security-test
 Please find the Rest API documentation (OpenAPI 3.0) in the below url
 
 ```
-http://localhost:8989/bank-api/swagger-ui.html
+http://localhost:8989/bank-api/swagger-ui/index.html
 
 ```
+
+(The classic `http://localhost:8989/bank-api/swagger-ui.html` also works and redirects to the URL above.)
 
 ## H2 In-Memory Database
 
@@ -86,7 +88,7 @@ http://localhost:8989/bank-api/h2-console/
 
 ## Migration Notes
 
-This application has been migrated from Java 8 to Java 11 (LTS). See `MIGRATION_NOTES.md` for detailed information about the migration process and changes made.
+This application was first migrated from Java 8 to Java 11 (LTS); see `MIGRATION_NOTES.md`. It has since been upgraded to **Java 21 (LTS) and Spring Boot 3.x** — see `MIGRATION_NOTES_SPRINGBOOT3.md` for the resolved versions and the detailed, phased upgrade (Java 21 toolchain, `javax`→`jakarta`, Spring Security 6, springdoc 2.x).
 
 ## Authors
 
