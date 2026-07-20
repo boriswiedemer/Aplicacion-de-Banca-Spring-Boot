@@ -1,0 +1,36 @@
+# Spring Boot 2.7 → 3.x / Java 11 → 21 Migration Notes
+
+This document records the phased, reproducible upgrade of BankApp from
+**Spring Boot 2.7.18 on Java 11** to **Spring Boot 3.x on Java 21 (LTS)**.
+
+Each phase was committed separately and `mvn -B clean verify` was run after every
+phase; work only advanced to the next phase once the build was green (except the
+intentionally-broken window between Phases 2 and 5, as noted below).
+
+## Resolved versions
+
+| Component            | Baseline           | Upgraded to          |
+|----------------------|--------------------|----------------------|
+| Java (LTS)           | 11 (Temurin 11.0.31) | 21 (Temurin 21.0.11 LTS) |
+| Spring Boot          | 2.7.18             | _(recorded in Phase 2)_ |
+| Spring Framework     | 5.3.x              | 6.x                  |
+| Spring Security      | 5.7.x              | 6.x                  |
+| Hibernate ORM        | 5.6.15.Final       | 6.x (Jakarta Persistence) |
+| springdoc-openapi    | springdoc-openapi-ui 1.6.15 | _(recorded in Phase 5)_ |
+
+## Phase 0 — Baseline and safety net
+
+- Confirmed the project builds and tests pass on **Java 11 (Temurin 11.0.31)**
+  with `mvn -B clean verify`.
+- Recorded baseline: **Spring Boot 2.7.18**, **Hibernate ORM 5.6.15.Final**,
+  Tomcat on port 8989 with context path `/bank-api`.
+- Added lightweight regression coverage before touching the framework:
+  - `controller/ControllerSmokeTest` — full-context `@SpringBootTest` +
+    `@AutoConfigureMockMvc` with the service layer mocked (`@MockBean`),
+    exercising every REST endpoint of `AccountController` and
+    `CustomerController` to confirm the request mappings stay wired.
+  - `config/SecuritySmokeTest` — verifies `/` and `/h2-console/**` remain
+    permitted without authentication, protecting the later Spring Security 6
+    rewrite.
+- Test count after Phase 0: **10** (1 original context-load + 7 controller + 2
+  security), all green.
