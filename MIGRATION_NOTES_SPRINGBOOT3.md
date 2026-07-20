@@ -12,7 +12,7 @@ intentionally-broken window between Phases 2 and 5, as noted below).
 | Component            | Baseline           | Upgraded to          |
 |----------------------|--------------------|----------------------|
 | Java (LTS)           | 11 (Temurin 11.0.31) | 21 (Temurin 21.0.11 LTS) |
-| Spring Boot          | 2.7.18             | _(recorded in Phase 2)_ |
+| Spring Boot          | 2.7.18             | 3.5.16 (latest 3.x GA, released 2026-06-25) |
 | Spring Framework     | 5.3.x              | 6.x                  |
 | Spring Security      | 5.7.x              | 6.x                  |
 | Hibernate ORM        | 5.6.15.Final       | 6.x (Jakarta Persistence) |
@@ -48,3 +48,13 @@ intentionally-broken window between Phases 2 and 5, as noted below).
 - No Java 21 compilation/runtime issues surfaced. The only compiler warnings are
   the pre-existing `WebSecurityConfigurerAdapter` deprecation (addressed in
   Phase 4) and harmless "No processor claimed any of these annotations" notes.
+
+## Phase 2 — Spring Boot parent bump to 3.x
+
+- `pom.xml`: `spring-boot-starter-parent` `2.7.18` → **`3.5.16`** (the latest
+  Spring Boot 3.x GA at time of migration, published 2026-06-25 — comfortably
+  older than the 7-day supply-chain threshold). This transitively brings Spring
+  Framework 6, Spring Security 6, and Hibernate ORM 6 (Jakarta Persistence).
+- As expected, compilation breaks (`package javax.persistence does not exist`,
+  `WebSecurityConfigurerAdapter` removed, etc.). The build is intentionally red
+  from here until Phase 5; Phases 3–5 fix the breakages.
