@@ -71,3 +71,23 @@ intentionally-broken window between Phases 2 and 5, as noted below).
 - After this phase the only remaining compilation error is `SecurityConfig`
   (`WebSecurityConfigurerAdapter` removed in Spring Security 6), fixed in
   Phase 4.
+
+## Phase 4 — Spring Security 6 rewrite
+
+- Rewrote `config/SecurityConfig.java`:
+  - Removed `extends WebSecurityConfigurerAdapter` (removed in Spring Security 6)
+    and the `@Override protected void configure(HttpSecurity)` method.
+  - Now exposes `@Bean SecurityFilterChain filterChain(HttpSecurity http)`.
+  - Migrated the fluent API to the lambda DSL:
+    `authorizeRequests()/antMatchers()` → `authorizeHttpRequests()/requestMatchers()`;
+    `csrf().disable()` → `csrf(csrf -> csrf.disable())`;
+    `headers().frameOptions().disable()` →
+    `headers(h -> h.frameOptions(fo -> fo.disable()))`.
+  - Behavior preserved exactly: `/` and `/h2-console/**` permitted, CSRF
+    disabled, frame options disabled (H2 console), and **no** `anyRequest` rule
+    is declared — mirroring the original adapter — so all other paths (REST
+    endpoints, actuator, and the springdoc/swagger UI) remain accessible without
+    authentication, exactly as before.
+- `mvn -B clean compile` succeeds; full `verify` still needs the Phase 5
+  dependency fixes (springdoc 1.x and the javax JAXB runtime are incompatible
+  with Spring Boot 3).
