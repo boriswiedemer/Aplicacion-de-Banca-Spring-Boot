@@ -1,9 +1,13 @@
 # Getting Started
 
+This project runs on Java 21 (LTS) and Spring Boot 3.x.
+
 ### Reference Documentation
 For further reference, please consider the following sections:
 
 * [Official Apache Maven documentation](https://maven.apache.org/guides/index.html)
+* [Spring Boot 3.x reference documentation](https://docs.spring.io/spring-boot/index.html)
+* [Spring Boot 3.0 migration guide](https://github.com/spring-projects/spring-boot/wiki/Spring-Boot-3.0-Migration-Guide)
 
 ### Guides
 The following guides illustrate how to use some features concretely:

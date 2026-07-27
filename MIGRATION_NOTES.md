@@ -151,3 +151,100 @@ If rollback to Java 8 is needed:
 - Migration notes created
 
 The migration is complete and the application is ready for production deployment on Java 11.
+
+---
+
+# Java 11 to Java 21 / Spring Boot 3.x Migration
+
+## Overview
+
+Migration from Java 11 + Spring Boot 2.7.18 to Java 21 (LTS) + Spring Boot 3.5.16,
+executed in discrete phases. Each phase is a single self-contained commit (pom.xml,
+source, CI and docs changes together) so it can be rolled back independently with
+`git revert`.
+
+A baseline tag `pre-migration-baseline` marks the last Java 11 commit;
+`mvn clean verify` was confirmed green on OpenJDK 11 at that point.
+
+## Phases
+
+### Phase 1 - Java 17 on Spring Boot 2.7.18 (JDK bump only)
+
+- `pom.xml`: `java.version` and `maven.compiler.release` 11 -> 17,
+  `maven-compiler-plugin` `<release>17</release>`,
+  `maven-enforcer-plugin` `requireJavaVersion` `[11,)` -> `[17,)`.
+- `.github/workflows/ci.yml`: `setup-java` temurin 11 -> 17.
+- No framework or source changes; Spring Boot 2.7.18 supports Java 17.
+- Verified: `mvn -B clean verify` green; `/actuator/health`, `/customers/all`,
+  `/h2-console/`, `/swagger-ui/index.html` all return 200.
+
+### Phase 2 + 3 - javax -> jakarta and Spring Boot 3.5.16 (single commit)
+
+Phases 2 and 3 are intentionally combined: Spring Boot 2.7 is javax-only and
+Spring Boot 3 is jakarta-only, so a jakarta-only commit would not compile.
+
+- All `javax.persistence.*` imports replaced with `jakarta.persistence.*` in the
+  JPA entities (`Account`, `Customer`, `BankInfo`, `Transaction`, `Address`,
+  `Contact`, `CustomerAccountXRef`). No `javax.validation`, `javax.annotation`,
+  `javax.transaction` or `javax.servlet` usages existed in `src/`.
+- `SecurityConfig` no longer extends `WebSecurityConfigurerAdapter` (removed in
+  Spring Security 6). It now exposes a `SecurityFilterChain` bean using the lambda
+  DSL: `authorizeHttpRequests` with `requestMatchers("/", "/h2-console/**").permitAll()`
+  plus `anyRequest().authenticated()` and `httpBasic`, `csrf(csrf -> csrf.disable())`
+  and `headers(h -> h.frameOptions(f -> f.disable()))`. The explicit
+  `anyRequest().authenticated()` + `httpBasic` are required to preserve the
+  pre-migration behaviour, because Spring Security 6 denies requests that match no
+  rule (without them, authenticated calls to `/actuator/health`, `/customers/all`
+  and the swagger UI returned 403).
+- `pom.xml`: `spring-boot-starter-parent` 2.7.18 -> 3.5.16;
+  `org.springdoc:springdoc-openapi-ui:1.6.15` ->
+  `org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17`;
+  removed the explicit javax-namespace `org.glassfish.jaxb:jaxb-runtime:2.3.8`
+  (no jakarta replacement needed - Spring Boot 3 managed dependencies suffice).
+- `ApplicationConfig` (`io.swagger.v3.oas.models.OpenAPI` / `Info`) and the JUnit 5
+  test `BankingApplicationTests` required no changes.
+- Verified: `mvn -B clean verify` green; app starts on port 8989 with context path
+  `/bank-api`; `/actuator/health`, `/customers/all`, `/h2-console/`,
+  `/swagger-ui/index.html` and `/v3/api-docs` all return 200 with basic auth.
+  H2 console configuration in `application.yml` still works unchanged.
+
+### Phase 4 - Java 21 LTS
+
+- `pom.xml`: `java.version` and `maven.compiler.release` 17 -> 21,
+  `maven-compiler-plugin` `<release>21</release>`, enforcer `requireJavaVersion` `[21,)`.
+- `.github/workflows/ci.yml`: `setup-java` temurin 17 -> 21.
+- Verified on Temurin 21.0.12: `mvn -B clean verify` green and all endpoint checks 200.
+
+### Phase 5 - Cleanup and documentation
+
+- Build plugin versions were reviewed and confirmed compatible with Java 21 and
+  Spring Boot 3: `maven-compiler-plugin` 3.11.0, `maven-surefire-plugin` 3.2.5,
+  `maven-failsafe-plugin` 3.2.5, `maven-enforcer-plugin` 3.5.0,
+  `maven-javadoc-plugin` 3.6.3. No bumps were necessary (build is warning-clean apart
+  from the pre-existing `spring.jpa.open-in-view` notice).
+- `README.md`, `README_NEW.md` and `HELP.md` updated for Java 21, Spring Boot 3.x,
+  the springdoc 2.x artifact and the new swagger UI path
+  (`/bank-api/swagger-ui/index.html`).
+
+## Notable Behaviour Changes
+
+- Swagger UI path: springdoc 2.x serves the UI at `/swagger-ui/index.html`
+  (`/swagger-ui.html` still redirects there) and the OpenAPI document at `/v3/api-docs`.
+- Hibernate 6 replaces Hibernate 5; the H2 in-memory schema is still generated
+  automatically, no schema or query changes were required.
+
+## Rollback Procedure (per phase)
+
+Each phase is one commit and can be reverted on its own with
+`git revert <commit>` (each contains its own `pom.xml`, source, CI and doc changes):
+
+| Phase | Effect of reverting |
+| ----- | ------------------- |
+| Phase 5 | Docs and plugin-version notes return to the previous wording; build unaffected. |
+| Phase 4 | Build and CI return to Java 17, still on Spring Boot 3.5.16. |
+| Phase 2+3 | Returns to Spring Boot 2.7.18 with the javax namespace and the `WebSecurityConfigurerAdapter` security config. Must be reverted *before* (or together with) Phase 1 if you also want to go back below Java 17, since Boot 2.7 supports 11 and 17 alike. |
+| Phase 1 | Build and CI return to Java 11. Only valid while on Spring Boot 2.7.x - revert Phase 2+3 first, otherwise Spring Boot 3 will fail to build on Java 11. |
+
+To roll back the whole migration at once:
+`git revert --no-commit <phase5> <phase4> <phase2+3> <phase1>` (newest first), or
+check out the `pre-migration-baseline` tag for the last known-good Java 11 state.
