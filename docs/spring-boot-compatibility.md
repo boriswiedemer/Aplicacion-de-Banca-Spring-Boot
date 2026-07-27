@@ -1,5 +1,7 @@
 # Spring Boot Compatibility Analysis: Java 11 Migration
 
+> **Note (superseded):** The application has since been migrated to **Java 21 (LTS)** and **Spring Boot 3.5.16**. This document is retained as a historical record of the earlier Java 8 → 11 / Spring Boot 2.x analysis. For the current baseline and the Java 11 → 21 / Spring Boot 2.7 → 3.x migration, see `MIGRATION_NOTES.md`.
+
 ## Executive Summary
 
 This document analyzes the compatibility of Spring Boot 2.1.4.RELEASE with Java 11 and provides a detailed upgrade path to Spring Boot 2.7.18 (the latest 2.x LTS version). The analysis covers breaking changes, affected dependencies, and recommended migration strategies.

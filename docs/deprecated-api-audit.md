@@ -1,5 +1,7 @@
 # Java 11 Migration - Deprecated API Audit Report
 
+> **Note (superseded):** The application has since been migrated to **Java 21 (LTS)** and **Spring Boot 3.5.16** (including the `javax.*` → `jakarta.*` namespace change and the Spring Security 6 `SecurityFilterChain` rewrite). This document is retained as a historical record of the earlier Java 8 → 11 audit. For the current baseline, see `MIGRATION_NOTES.md`.
+
 **Project:** BankApp (java-migration-8-11)  
 **Audit Date:** December 14, 2025  
 **Current Java Version:** 1.8 (OpenJDK 8u462)  

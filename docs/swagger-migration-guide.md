@@ -1,5 +1,7 @@
 # Springfox to SpringDoc OpenAPI Migration Guide
 
+> **Note (superseded):** Under the later Java 21 / Spring Boot 3.x migration, the SpringDoc dependency was upgraded from `org.springdoc:springdoc-openapi-ui:1.6.15` to `org.springdoc:springdoc-openapi-starter-webmvc-ui:2.8.17` (the SpringDoc 2.x line for Spring Boot 3). This document is retained as a historical record of the original Springfox → SpringDoc migration. For the current baseline, see `MIGRATION_NOTES.md`.
+
 ## Overview
 
 This document provides a comprehensive analysis and migration guide for transitioning from Springfox Swagger to SpringDoc OpenAPI in the BankApp project. This migration is part of the Java 8 to Java 11 upgrade initiative (MBA-766) and is necessary because Springfox is no longer actively maintained and has compatibility issues with Spring Boot 2.6+ and Java 11+.
