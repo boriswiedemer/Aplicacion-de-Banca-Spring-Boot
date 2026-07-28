@@ -312,7 +312,7 @@ The application includes Spring Boot integration tests that verify:
 | 401 Unauthorized | Missing or incorrect credentials | Use `bankapp:changeit` for basic auth |
 | H2 Console not accessible | Security configuration issue | Set `spring.h2.console.enabled=true` |
 | Maven build fails | Missing Java 21 | Install Java 21 and set `JAVA_HOME` |
-| Swagger UI not loading | Context path configuration | Access via `/bank-api/swagger-ui/index.html` |
+| Swagger UI not loading | Context path config | Access via `/bank-api/swagger-ui/index.html` |
 
 ## Deployment
 
