@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -78,7 +77,12 @@ class AccountControllerIntegrationTest {
 	}
 
 	@Test
-	@Disabled(CustomerControllerIntegrationTest.UUID_LOOKUP_DEFECT)
+	void unauthenticatedRequestIsRejected() throws Exception {
+		mockMvc.perform(get("/accounts/{accountNumber}", 2001L))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void addAccountAndGetByAccountNumber() throws Exception {
 		createCustomer(2001L, "Erin");
 		createAccount(2001L, account(20011L, 500.0));
@@ -99,7 +103,6 @@ class AccountControllerIntegrationTest {
 	}
 
 	@Test
-	@Disabled(CustomerControllerIntegrationTest.UUID_LOOKUP_DEFECT)
 	void transferFundsBetweenAccounts() throws Exception {
 		createCustomer(2002L, "Frank");
 		createAccount(2002L, account(20021L, 800.0));
@@ -121,7 +124,6 @@ class AccountControllerIntegrationTest {
 	}
 
 	@Test
-	@Disabled(CustomerControllerIntegrationTest.UUID_LOOKUP_DEFECT)
 	void transferFailsWithInsufficientFunds() throws Exception {
 		createCustomer(2003L, "Grace");
 		createAccount(2003L, account(20031L, 50.0));
@@ -146,7 +148,6 @@ class AccountControllerIntegrationTest {
 	}
 
 	@Test
-	@Disabled(CustomerControllerIntegrationTest.UUID_LOOKUP_DEFECT)
 	void getTransactionsByAccountNumber() throws Exception {
 		createCustomer(2004L, "Henry");
 		createAccount(2004L, account(20041L, 900.0));
