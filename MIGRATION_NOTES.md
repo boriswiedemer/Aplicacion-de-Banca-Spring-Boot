@@ -151,3 +151,26 @@ If rollback to Java 8 is needed:
 - Migration notes created
 
 The migration is complete and the application is ready for production deployment on Java 11.
+
+## Java 11 to 21 / Spring Boot 2.7 to 3.5 Migration
+
+Executed in ordered phases, with `mvn clean install` green at the end of each phase.
+
+- **Phase 0 – Baseline**: green build on Java 11; added `BankingServiceImplTest` covering
+  `transferDetails`, `addCustomer` and `addNewAccount` as a regression net.
+- **Phase 1 – JDK bump**: `java.version`, `maven.compiler.release`, compiler plugin `release`
+  and the enforcer `requireJavaVersion` rule moved to 17, still on Spring Boot 2.7.18.
+- **Phase 2 – Deprecation removal**: `SecurityConfig` now exposes a `SecurityFilterChain` bean
+  instead of extending `WebSecurityConfigurerAdapter`; springdoc paths (`/swagger-ui/**`,
+  `/v3/api-docs/**`) were added to the permitted matchers.
+- **Phase 3 – Spring Boot 3 and Jakarta**: parent bumped to `3.5.16`, Java level to 21, all
+  `javax.persistence.*` imports in `com.coding.exercise.bankapp.model` replaced with
+  `jakarta.persistence.*`, `springdoc-openapi-ui` 1.6.15 replaced with
+  `springdoc-openapi-starter-webmvc-ui` 2.8.17, and the manually pinned `jaxb-runtime`
+  dependency removed (JAXB is no longer needed on the module path). `SecurityConfig` was
+  rewritten with the Spring Security 6 lambda DSL (`authorizeHttpRequests`, `requestMatchers`).
+- **Phase 4 – Verification**: full test suite plus a manual run on port 8989 with context path
+  `/bank-api` covering the H2 console, Swagger UI (`/bank-api/swagger-ui/index.html`), the
+  OpenAPI document (`/bank-api/v3/api-docs`) and the customer/account/transfer/transaction
+  endpoints.
+- **CI**: `.github/workflows/ci.yml` now provisions Temurin JDK 21.
