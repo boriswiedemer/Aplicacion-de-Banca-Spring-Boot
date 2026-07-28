@@ -9,7 +9,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -26,9 +25,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @SpringBootTest
 @AutoConfigureMockMvc
 class CustomerControllerIntegrationTest {
-
-	static final String UUID_LOOKUP_DEFECT = "Hibernate 5.6 + H2 2.1.x cannot read back entities with UUID @Id "
-			+ "(EntityNotFoundException on Contact/Address/BankInfo); re-enable once the persistence stack supports it.";
 
 	@Autowired
 	private MockMvc mockMvc;
@@ -73,12 +69,17 @@ class CustomerControllerIntegrationTest {
 	}
 
 	@Test
+	void unauthenticatedRequestIsRejected() throws Exception {
+		mockMvc.perform(get("/customers/all"))
+				.andExpect(status().isUnauthorized());
+	}
+
+	@Test
 	void addCustomerReturnsCreated() throws Exception {
 		addCustomer(customer(1000L, "Zoe"));
 	}
 
 	@Test
-	@Disabled(UUID_LOOKUP_DEFECT)
 	void addAndGetAllCustomers() throws Exception {
 		addCustomer(customer(1001L, "Alice"));
 
@@ -88,7 +89,6 @@ class CustomerControllerIntegrationTest {
 	}
 
 	@Test
-	@Disabled(UUID_LOOKUP_DEFECT)
 	void getCustomerByCustomerNumber() throws Exception {
 		addCustomer(customer(1002L, "Bob"));
 
@@ -108,7 +108,6 @@ class CustomerControllerIntegrationTest {
 	}
 
 	@Test
-	@Disabled(UUID_LOOKUP_DEFECT)
 	void updateCustomer() throws Exception {
 		addCustomer(customer(1003L, "Carol"));
 
@@ -141,7 +140,6 @@ class CustomerControllerIntegrationTest {
 	}
 
 	@Test
-	@Disabled(UUID_LOOKUP_DEFECT)
 	void deleteCustomer() throws Exception {
 		addCustomer(customer(1004L, "Dave"));
 
