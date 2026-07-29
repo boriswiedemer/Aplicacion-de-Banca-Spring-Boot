@@ -84,6 +84,26 @@ http://localhost:8989/bank-api/h2-console/
 
 2. Browse to <project-root>/src/test/resources to find sample requests to add customer and accounts.
 
+## Automated Tests and Coverage
+
+```
+mvn clean verify
+```
+
+runs the whole suite and produces a JaCoCo report at `target/site/jacoco/index.html`. The build fails
+if line or branch coverage drops below the `jacoco.line.coverage.minimum` /
+`jacoco.branch.coverage.minimum` properties in `pom.xml`.
+
+The suite consists of:
+
+* `BankingServiceHelperTest` / `BankingServiceImplTest` - Mockito unit tests for the mappings and every
+  service branch (transfers, insufficient funds, missing customer/account).
+* `CustomerControllerTest` / `AccountControllerTest` - `@WebMvcTest` slices asserting routes, path
+  variables, request/response JSON and propagated status codes.
+* `BankingRepositoriesTest` - `@DataJpaTest` covering the `jakarta.persistence` mappings, cascades and
+  derived queries against H2.
+* `BankingApplicationEndToEndTest` - `@SpringBootTest` over real HTTP: basic auth enforcement, the public
+  SpringDoc/H2 paths, and the customer -> account -> transfer -> transactions flow.
 
 ## Migration Notes
 
