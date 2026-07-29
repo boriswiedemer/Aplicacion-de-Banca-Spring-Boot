@@ -344,3 +344,42 @@ spring-core-5.1.6.RELEASE.jar -> jdk.unsupported
    org.springframework.objenesis.instantiator.util.DefineClassHelper$Java8 -> sun.misc.Unsafe
    org.springframework.objenesis.instantiator.util.UnsafeUtils -> sun.misc.Unsafe
 ```
+
+---
+
+# Addendum: Java 21 / Spring Boot 3.5 Migration (completed)
+
+This section supersedes the Java 8 -> 11 findings above where they conflict. Code is the source of truth.
+
+## `javax.*` usage removed
+
+All `javax.persistence.*` imports in `src/main/java/com/coding/exercise/bankapp/model/`
+(`Account`, `Address`, `BankInfo`, `Contact`, `Customer`, `CustomerAccountXRef`, `Transaction`)
+were migrated to `jakarta.persistence.*`. A repository-wide search confirms no remaining
+`javax.` imports in application code (no `javax.validation`, `javax.annotation` or
+`javax.transaction` usage exists).
+
+The transitive Jakarta EE artifacts are now provided by Spring Boot 3.5 in their `jakarta.*` form
+(`jakarta.persistence-api`, `jakarta.transaction-api`, `jakarta.annotation-api`,
+`jakarta.validation-api`). The previously explicit `org.glassfish.jaxb:jaxb-runtime:2.3.8`
+dependency targeted the legacy `javax.xml.bind` namespace and was removed as redundant;
+`mvn clean verify` and application startup both succeed without it.
+
+## `WebSecurityConfigurerAdapter` removed
+
+The future consideration flagged in section 3.2.1 has been implemented. `SecurityConfig` no longer
+extends `WebSecurityConfigurerAdapter` (removed in Spring Security 6); it exposes a
+`SecurityFilterChain` bean using the lambda DSL, with `requestMatchers` in place of `antMatchers`,
+explicit HTTP Basic authentication for all other endpoints, and permitted paths for `/`,
+`/h2-console/**` and the SpringDoc 2.x paths (`/swagger-ui/**`, `/swagger-ui.html`, `/v3/api-docs/**`).
+
+## Swagger / OpenAPI
+
+Springfox is not used. The project moved from `springdoc-openapi-ui` 1.6.15 to
+`springdoc-openapi-starter-webmvc-ui` 2.8.17, which is the Spring Boot 3 compatible line.
+The `OpenAPI` bean in `ApplicationConfig` already used `io.swagger.v3` classes and is unchanged.
+
+## Deprecated API status on Java 21
+
+`mvn clean verify` compiles cleanly with `-Xlint:all` on JDK 21; no deprecation or removal
+warnings originate from application code.

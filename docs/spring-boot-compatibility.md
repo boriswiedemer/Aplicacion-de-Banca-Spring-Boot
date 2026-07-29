@@ -362,3 +362,58 @@ The main areas requiring attention during the upgrade are:
 5. JUnit 5 test migration
 
 With proper planning and testing, the upgrade can be completed with minimal disruption to the application.
+
+---
+
+# Addendum: Java 21 / Spring Boot 3.5 Migration (completed)
+
+The project has since moved beyond Spring Boot 2.7.18 / Java 11. Current state:
+
+| Component | Version |
+|-----------|---------|
+| Spring Boot | 3.5.16 |
+| Java | 21 (LTS) |
+| Spring Framework | 6.2.x (managed by Spring Boot) |
+| Spring Security | 6.5.x (managed by Spring Boot) |
+| Hibernate | 6.6.x (managed by Spring Boot) |
+| H2 Database | 2.3.x (managed by Spring Boot) |
+| Lombok | 1.18.x (managed by Spring Boot) |
+| SpringDoc OpenAPI | `springdoc-openapi-starter-webmvc-ui` 2.8.17 |
+
+## Minimum Spring Boot version per Java release (updated)
+
+| Java Version | Minimum Spring Boot Version | Recommended Version |
+|--------------|----------------------------|---------------------|
+| Java 11 | 2.1.0.RELEASE | 2.7.18 (out of OSS support) |
+| Java 17 | 2.5.0.RELEASE | 3.5.x |
+| Java 21 | 3.1.0 | 3.5.x |
+
+## Migration path taken
+
+1. **Phase 1** — JDK 17 while remaining on Spring Boot 2.7.18 (`java.version`, `maven.compiler.release`,
+   compiler plugin `<release>` and enforcer `requireJavaVersion` set to 17). Lombok is managed by the
+   Spring Boot parent (1.18.30), so no explicit version pin was needed.
+2. **Phase 2** — Spring Boot 3.5.16 and Java 21:
+   - SpringDoc `springdoc-openapi-ui` 1.6.15 -> `springdoc-openapi-starter-webmvc-ui` 2.8.17.
+     The `OpenAPI` bean in `ApplicationConfig` needed no change (it already used `io.swagger.v3` classes).
+   - `javax.persistence.*` -> `jakarta.persistence.*` in all JPA entities.
+   - `SecurityConfig` rewritten as a `SecurityFilterChain` bean (see below).
+   - Explicit `org.glassfish.jaxb:jaxb-runtime:2.3.8` removed: it targets the legacy `javax.xml.bind`
+     namespace and is no longer required under Spring Boot 3 / Hibernate 6.
+3. **Phase 3** — `mvn clean verify` plus manual verification of Swagger UI, H2 console and basic auth.
+
+## Spring Boot 3 breaking changes relevant to this project
+
+- **Jakarta EE 9+ namespace**: `javax.*` -> `jakarta.*` for persistence, validation, servlet and transaction APIs.
+- **Java 17 baseline**: Spring Boot 3.x requires Java 17 or later; Java 21 is the recommended LTS.
+- **Spring Security 6**: `WebSecurityConfigurerAdapter` removed, `antMatchers` replaced by `requestMatchers`,
+  `authorizeRequests` replaced by `authorizeHttpRequests`, and the lambda DSL is the only supported style.
+- **SpringDoc 2.x**: required for Spring Boot 3; Swagger UI moves to `/swagger-ui/index.html`
+  (`/swagger-ui.html` redirects) and the OpenAPI document is served at `/v3/api-docs`.
+- **Hibernate 6**: generated DDL and some SQL differences versus Hibernate 5; the in-memory H2 schema is
+  regenerated on startup so no data migration is needed here.
+
+## Configuration verified unchanged
+
+`src/main/resources/application.yml` needed no changes: port `8989`, context path `/bank-api`,
+H2 console enabled, and basic auth user `bankapp` / `changeit` all still apply under Spring Boot 3.5.
